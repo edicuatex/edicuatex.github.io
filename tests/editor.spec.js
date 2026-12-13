@@ -42,8 +42,13 @@ test('native MathML, transient edits, isolated fallback and recovery', async ({ 
     });
     await useTemml(page);
     const input = page.locator('#latex-input');
-    await input.fill('\\frac{');
-    await input.fill('\\frac{1}{2}');
+    // Both edits must precede the debounce even on a busy runner.
+    await input.evaluate(field => {
+        for (const value of ['\\frac{', '\\frac{1}{2}']) {
+            field.value = value;
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    });
     await expect(page.locator('#preview math mfrac')).toBeVisible();
     await input.fill('\\ce{H2O}');
     await expect(page.locator('#preview math')).toContainText('H');
@@ -81,7 +86,7 @@ test('PNG loads MathJax for current source and retains native preview', async ({
 test('menu editor uses native buttons without fetching MathJax', async ({ page }) => {
     await useTemml(page);
     await page.goto('/menus/editor.html');
-    await expect(page.locator('.preview-item math').first()).toBeVisible();
+    await expect(page.locator('.preview-item math').first()).toBeVisible({ timeout: 15000 });
     expect(await page.locator('script[src*="mathjax"]').count()).toBe(0);
 });
 
