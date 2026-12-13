@@ -149,7 +149,7 @@ Ejemplo:
 
 ## Elegir el motor de fórmulas
 
-**MathJax sigue siendo el motor predeterminado.** En la cabecera puedes
+**MathJax sigue siendo el motor predeterminado.** En Ajustes (engranaje) → Motor de fórmulas (experimental) puedes
 elegir Temml para probar MathML nativo y reducir la descarga inicial de
 JavaScript. Esta opción experimental se guarda en el navegador con la clave
 `mathEngine` y se aplica también al abrir el editor de menús. Puedes cambiar
@@ -272,3 +272,13 @@ a) Apache License Version 2.0, o
 b) Mozilla Public License Version 2.0
 
 Para más información, visita https://github.com/cure53/DOMPurify
+
+MathJax conserva las fórmulas parciales, los comandos desconocidos en rojo y
+los mensajes específicos mientras escribes. La exportación rechaza entradas
+erróneas. Para excluir Temml, omite `js/temml/` y añade `data-mathjax-only` al
+script math-renderer.js en index.html y menus/editor.html. TinyMCE admite
+`edicuatex_available_engines: ['mathjax']`. La carga bajo demanda conserva
+630 561 bytes en disco. Instala los navegadores de Playwright y ejecuta
+`npm run test:package` para probar ambos perfiles. Para actualizar capturas
+sin Mac, ejecuta «Review renderer snapshots» en Actions, elige la rama,
+descarga el resultado y revisa las diferencias antes de guardar las referencias.

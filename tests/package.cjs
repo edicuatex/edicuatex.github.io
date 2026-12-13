@@ -47,6 +47,19 @@ try {
         const local = join('js/mathjax', file);
         if (fs.statSync(local).isFile()) assert(fs.readFileSync(local).equals(fs.readFileSync(join(pkg, local))), local);
     }
+    for (const profile of ['full', 'slim']) {
+        if (profile === 'slim') {
+            fs.rmSync(join(pkg, 'js/temml'), { recursive: true });
+            assert(!fs.existsSync(join(pkg, 'js/temml')));
+            for (const name of ['index.html', 'menus/editor.html']) {
+                const file = join(pkg, name);
+                fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(
+                    /<script src="([^"]*math-renderer.js)"/, '<script data-mathjax-only src="$1"'));
+            }
+        }
+        run('node', [require.resolve('@playwright/test/cli'), 'test', 'distribution'], process.cwd(),
+            { ...process.env, PACK_ROOT: pkg, PACK_WEB: profile });
+    }
 } finally {
     fs.rmSync(dir, { recursive: true, force: true });
 }

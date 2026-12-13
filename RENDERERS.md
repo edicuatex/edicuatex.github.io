@@ -204,3 +204,43 @@ Repeat with NVDA and Firefox, JAWS and Chrome, and VoiceOver and Safari.
 
 Automated MathML, keyboard and layout assertions cannot establish screen-reader
 support. Test real eXeLearning exports separately before changing host defaults.
+
+## Distribution profiles
+
+The gear opens **Math renderer (experimental)**. Interactive MathJax and
+fallback show the original red unknown commands and TeX diagnostics.
+Compatibility and PNG checks reject error nodes and unresolved commands.
+
+The standard package includes Temml. After installing local MathJax, a
+consumer can omit exactly `js/temml/`. In a standalone slim build add
+`data-mathjax-only` to the existing math-renderer.js script in index.html
+and menus/editor.html. This hides the setting and overrides stored choices
+without probing the filesystem. Without a declaration a request for missing
+Temml can fail before MathJax takes over. A legacy host defaults to MathJax.
+TinyMCE can restrict selection with `edicuatex_available_engines: ['mathjax']`
+or allow both with `['mathjax', 'temml']`. The latter still requires
+`edicuatex_engine: 'temml'` to select it. MathJax is always required.
+
+Run `npm run test:package` after installing the browsers. It serves the
+installed tarball before and after removing Temml. Run
+`EXE_ROOT=/path/to/exelearning npm run sizes` for raw, gzip and ZIP
+measurements of runtime files, excluding packaging scripts and docs.
+The optional directory adds 630,561 raw bytes. ZIP overhead depends on paths.
+
+For exelearning/exelearning#2909, filter js/temml/ out of the vendoring plan
+unless EXE_ENABLE_TEMML=true. Share that plan with --check and rebuild the
+target from scratch. Generate the TinyMCE allowlist from the same flag before
+building bundles and precache manifests. Rebuild static and Electron staging
+directories cleanly. Check final archives and Docker layers too, including
+production node_modules/edicuatex, which may contain a second copy.
+The existing downstream script copies both. The temporary experiment covered
+vendoring and drift checks only.
+
+## Reviewing snapshots without a Mac
+
+Once the workflow is on the default branch, open Actions → Review renderer
+snapshots → Run workflow and select the branch. Download the SHA-labelled
+artifact, inspect reports/ and compare tests/visual.spec.js-snapshots/ with
+the checkout at that SHA. Copy only deliberately approved PNGs into that
+directory, review the diff and submit a commit for normal CI. The manual
+job has read-only permissions. Normal CI never updates references.

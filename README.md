@@ -149,7 +149,7 @@ Example:
 
 ## Choosing a renderer
 
-**MathJax remains the default.** Choose Temml in the header to try native
+**MathJax remains the default.** Choose Temml under the gear → Math renderer (experimental) to try native
 MathML and reduce the initial JavaScript download. This experimental option is
 saved as `mathEngine` in local storage and also applies when opening the menu
 editor. Switch back at any time without clearing your input.
@@ -266,3 +266,11 @@ a) the Apache License Version 2.0, or
 b) the Mozilla Public License Version 2.0
 
 See https://github.com/cure53/DOMPurify for more details.
+
+MathJax keeps partial formulas, red unknown commands and detailed errors while
+typing. Export rejects invalid input. To omit Temml, exclude `js/temml/` and
+mark the math-renderer.js script in both HTML entry points with
+`data-mathjax-only`. TinyMCE can declare `edicuatex_available_engines: ['mathjax']`.
+Lazy loading alone leaves 630,561 bytes on disk. Run `npm run test:package`
+after installing the Playwright browsers to exercise both profiles.
+See [distribution and manual snapshot instructions](RENDERERS.md#distribution-profiles).

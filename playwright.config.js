@@ -3,6 +3,7 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
     testDir: 'tests',
     testIgnore: [
+        ...(process.env.PACK_WEB ? [] : ['**/distribution.spec.js']),
         ...(process.env.EXE_WEB ? [] : ['**/exe-assets.spec.js']),
         ...(process.env.BENCHMARK ? [] : ['**/benchmark.spec.js'])
     ],
@@ -19,7 +20,7 @@ module.exports = defineConfig({
         name: browserName, use: { browserName }
     })),
     webServer: {
-        cwd: process.env.EXE_WEB,
+        cwd: process.env.PACK_ROOT || process.env.EXE_WEB,
         command: 'python3 -m http.server 8173 --bind 127.0.0.1',
         url: 'http://127.0.0.1:8173',
         stderr: 'ignore'
