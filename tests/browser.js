@@ -5,6 +5,9 @@ const test = base.extend({
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         page.on('console', message => {
+            // Chromium reports TinyMCE 5's legacy unload listener as a policy violation.
+            if (process.env.EXE_WEB && message.location().url.endsWith('/tiny/tinymce.min.js') &&
+                message.text() === 'Permissions policy violation: unload is not allowed in this document.') return;
             if (message.type() === 'error') errors.push(message.text());
         });
         await page.route('**/*', async route => {

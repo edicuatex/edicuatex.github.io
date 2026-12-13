@@ -2,7 +2,12 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
     testDir: 'tests',
+    testIgnore: [
+        ...(process.env.EXE_WEB ? [] : ['**/exe-assets.spec.js']),
+        ...(process.env.BENCHMARK ? [] : ['**/benchmark.spec.js'])
+    ],
     testMatch: '**/*.spec.js',
+    updateSnapshots: 'none',
     timeout: 60000,
     workers: 3,
     use: {
@@ -11,10 +16,10 @@ module.exports = defineConfig({
         trace: 'retain-on-failure'
     },
     projects: ['chromium', 'firefox', 'webkit'].map(browserName => ({
-        name: browserName, use: { browserName },
-        testIgnore: browserName === 'chromium' ? [] : ['**/benchmark.spec.js']
+        name: browserName, use: { browserName }
     })),
     webServer: {
+        cwd: process.env.EXE_WEB,
         command: 'python3 -m http.server 8173 --bind 127.0.0.1',
         url: 'http://127.0.0.1:8173',
         stderr: 'ignore'

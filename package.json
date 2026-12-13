@@ -39,8 +39,9 @@
     "test": "node --test tests/*.test.cjs",
     "test:e2e": "playwright test",
     "test:compatibility": "playwright test compatibility --project=chromium",
-    "benchmark": "playwright test benchmark --project=chromium --workers=1",
-    "sizes": "node scripts/renderer-sizes.mjs"
+    "benchmark": "BENCHMARK=1 playwright test benchmark --project=chromium --workers=1",
+    "sizes": "node scripts/renderer-sizes.mjs",
+    "test:package": "node tests/package.cjs"
   },
   "dependencies": {
     "@mathjax/mathjax-bbm-font-extension": "4.1.3",

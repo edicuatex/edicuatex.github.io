@@ -11,7 +11,11 @@ permissions:
 jobs:
   browser:
     # Keep browser text rasterization on the platform of the reviewed snapshots.
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -21,13 +25,18 @@ jobs:
           cache: npm
       - run: npm ci --include=dev
       - run: npm test
-      - run: npm run sizes
-      - run: npx playwright install chromium firefox webkit
+      - if: runner.os == 'Linux'
+        run: |
+          npm run vendor
+          git diff --exit-code
+          npm run test:package
+          npm run sizes
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: renderer-reports
+          name: renderer-reports-${{ matrix.os }}
           path: |
             reports/
             test-results/
