@@ -1,5 +1,6 @@
 // Galician translation (gl)
 $i18n['gl'] = {
+    'Math renderer': 'Motor de fórmulas',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor de Ecuacións LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crear fórmulas matemáticas visualmente, copialas ou descargalas como imaxes.',
     'Educational Applications Laboratory': 'Laboratorio de Aplicacións Educativas',

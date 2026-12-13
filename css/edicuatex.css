@@ -448,7 +448,7 @@ a {
     font-weight: 500;
 }
 
-#delimiter-selector {
+#math-engine, #delimiter-selector {
     font-family: inherit;
     padding: 5px 8px;
     border-radius: 8px;

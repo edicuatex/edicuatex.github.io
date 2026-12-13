@@ -58,7 +58,7 @@ Notas
 ### Funcionalidades principales
 
 - Escribir fórmulas con un menú visual de botones y categorías personalizables.
-- Ver la fórmula en tiempo real gracias a MathJax.
+- Ver la fórmula en tiempo real con MathJax o Temml.
 - Copiar el código LaTeX listo para usar, con o sin delimitadores.
 - Exportar la fórmula como imagen PNG.
 - Buscar por nombre o código (ej: `raíz`, `\int`...).
@@ -147,26 +147,71 @@ Ejemplo:
 
 ---
 
-## MathJax
+## Elegir el motor de fórmulas
 
-MathJax se sirve desde este mismo repositorio, en `js/mathjax/`. No se descarga
-nada de ningún CDN, así que el editor no hace ninguna petición a terceros,
-funciona en una intranet o en un equipo sin conexión, y se ejecuta bajo una CSP
-que no permita orígenes externos. Basta con clonar y servir: no hay compilación
-ni nada que configurar.
+**MathJax sigue siendo el motor predeterminado.** En la cabecera puedes
+elegir Temml para probar MathML nativo y reducir la descarga inicial de
+JavaScript. Esta opción experimental se guarda en el navegador con la clave
+`mathEngine` y se aplica también al abrir el editor de menús. Puedes cambiar
+de motor sin perder lo que estás escribiendo.
 
-El directorio contiene solo la ruta SVG (~18 MB): el paquete principal, las
-extensiones de TeX, los rangos de glifos que MathJax 4 pide bajo demanda y el
-motor de accesibilidad con reglas de voz en varios idiomas. Nada de la parte de
-accesibilidad se descarga salvo que alguien abra el menú de accesibilidad de
-MathJax.
+En eXeLearning se oculta el selector y prevalece la configuración de TinyMCE.
 
-Para actualizar, cambia las versiones en `package.json`, deja en la misma la URL
-del CDN de respaldo en `js/edicuatex-tools.js` y regenera el directorio:
+```js
+edicuatex_engine: 'temml', // 'mathjax' si falta o el valor no es válido
+edicuatex_mathjax_url: '/app/path/to/tex-svg.js' // conservar la URL de eXe
+```
 
-```bash
-npm install
-npm run vendor
+Mantén juntos MathJax 4, las extensiones TeX, las fuentes y los componentes
+de seguridad y accesibilidad. TinyMCE y postMessage siguen recibiendo LaTeX
+con los delimitadores habituales. Para que la exportación de eXe coincida
+con la vista previa hacen falta cambios en eXeLearning.
+
+Temml se carga localmente con mhchem y Latin Modern Math. Cuando no puede
+mostrar una fórmula, el editor carga MathJax una sola vez y lo usa para esa
+fórmula. La vista previa espera 300 ms antes de recurrir a MathJax para dar
+tiempo a terminar de escribir. Si Temml no arranca, la sesión usa MathJax.
+Puedes corregir el código tras un error de sintaxis. **Ver imagen** convierte
+el código actual a SVG con MathJax y después a PNG sin sustituir la vista previa.
+
+### Uso sin conexión y mantenimiento
+
+Sirve el repositorio por HTTP local. El paquete npm incluye Temml y excluye
+`js/mathjax/`. Para trabajar sin conexión, ejecuta `node scripts/vendor-mathjax.mjs`
+desde el paquete instalado antes del despliegue o usa la copia local de eXe.
+En modo independiente, si falta el archivo local se intenta cargar MathJax
+desde el CDN habitual. Hemos probado esta política para recursos locales
+`default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:`.
+Los menús externos requieren permiso de conexión al origen correspondiente.
+
+Para actualizar, fija las versiones con npm, ajusta la URL del CDN de MathJax
+en `js/edicuatex-tools.js` y ejecuta `npm run vendor` en el repositorio con
+las dependencias de desarrollo instaladas. Revisa e incluye los archivos
+regenerados. Los [avisos](js/temml/NOTICE.txt) recogen las licencias de
+Temml (MIT), mhchem (MIT y Apache 2.0), Latin Modern (GUST) y la fuente de
+letras caligráficas (SIL OFL 1.1). Los metadatos de la fuente original de
+Temml restringen el uso comercial. El [informe](RENDERERS.md) explica cómo
+regenerar la alternativa.
+
+### Compatibilidad y pruebas
+
+Revisa las barras de las raíces anidadas, la primera celda de las tablas con
+`\hline` y la flecha de `\cancelto`. Puede haber diferencias visuales aunque
+no se detecten errores de sintaxis. Ambos motores fallan en los ejemplos de
+`\shortintertext` y `empheq` con recuadro. Consulta el [informe](RENDERERS.md)
+para ver ejemplos y capturas.
+
+Con Node 24 o posterior, Python 3 e Info-ZIP, ejecuta en el repositorio los
+siguientes comandos para probar ambos motores, medir tamaños y comparar tiempos.
+
+```sh
+npm ci --include=dev
+npx playwright install --with-deps chromium firefox webkit
+npm test
+npm run test:compatibility
+npm run test:e2e
+npm run sizes
+npm run benchmark
 ```
 
 ---
@@ -183,7 +228,7 @@ npm install edicuatex
 
 Sirve `node_modules/edicuatex/` como estáticos y abre `index.html`. Es el mismo
 árbol que este repositorio; MathJax no va en el paquete y las páginas lo cogen
-del CDN salvo que ejecutes además `npm run vendor` (ver arriba).
+del CDN si falta la copia local (ver arriba).
 
 Las versiones se publican empujando una etiqueta: `git tag v1.5.0 && git push
 origin v1.5.0`.

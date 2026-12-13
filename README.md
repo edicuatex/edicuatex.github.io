@@ -58,7 +58,7 @@ Notes
 ### Main Features
 
 - Write formulas using a visual menu with customizable buttons and categories.
-- Preview the formula in real time thanks to MathJax.
+- Preview the formula in real time with MathJax or Temml.
 - Copy the LaTeX code ready to use, with or without delimiters.
 - Export the formula as a PNG image.
 - Search by name or code (e.g., `square root`, `\int`...).
@@ -147,24 +147,67 @@ Example:
 
 ---
 
-## MathJax
+## Choosing a renderer
 
-MathJax is served from this repository, under `js/mathjax/`. Nothing is fetched
-from a CDN, so the editor makes no third-party request, works on an intranet or
-an offline machine, and runs under a CSP that allows no external origins. Clone
-and serve: there is no build step and nothing to configure.
+**MathJax remains the default.** Choose Temml in the header to try native
+MathML and reduce the initial JavaScript download. This experimental option is
+saved as `mathEngine` in local storage and also applies when opening the menu
+editor. Switch back at any time without clearing your input.
 
-The directory holds the SVG path only (~18 MB): the bundle, the TeX extensions,
-the glyph ranges MathJax 4 fetches on demand, and the accessibility engine with
-speech rules for several languages. None of the accessibility payload is
-downloaded unless a reader opens MathJax's accessibility menu.
+Inside eXeLearning, the selector is hidden. Set these TinyMCE options in the host.
 
-To upgrade, change the versions in `package.json`, keep the CDN fallback URL in
-`js/edicuatex-tools.js` on the same one, and regenerate the directory:
+```js
+edicuatex_engine: 'temml', // 'mathjax' if omitted or invalid
+edicuatex_mathjax_url: '/app/path/to/tex-svg.js' // keep the existing host URL
+```
 
-```bash
-npm install
-npm run vendor
+The host overrides the local preference. Keep MathJax 4, its TeX extensions,
+fonts, safe and assistive components together. TinyMCE and postMessage still
+receive LaTeX with the existing delimiter options. Matching eXe exports
+requires corresponding work in eXeLearning.
+
+Temml loads locally with mhchem and Latin Modern Math. If it cannot render
+a formula, MathJax loads once and handles that formula. The live preview
+waits 300 ms before fallback so typing can continue. If Temml fails to start,
+the session uses MathJax. A syntax error leaves the source editable.
+**View image** always converts the current input to MathJax SVG and then
+PNG, keeping the visible preview in place.
+
+### Offline deployment and maintenance
+
+Serve a checkout over local HTTP. The npm tarball includes Temml but excludes
+`js/mathjax/`. For offline npm installations run `node scripts/vendor-mathjax.mjs`
+from the installed package before deployment, or use the host's local copy.
+Without a local bundle the existing standalone CDN fallback may run.
+A tested policy for local assets is
+`default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:`.
+External menus need their own connect permission.
+
+For upgrades, pin the new versions with npm, keep the MathJax CDN fallback
+in `js/edicuatex-tools.js` in sync and run `npm run vendor` in a checkout with
+development dependencies. Review and commit the regenerated files.
+[Notices](js/temml/NOTICE.txt) cover Temml (MIT), mhchem (MIT and Apache 2.0),
+Latin Modern (GUST) and the remapped script font (SIL OFL 1.1).
+The original Temml font carries a non-commercial restriction in its metadata.
+The [renderer report](RENDERERS.md) explains how to rebuild its replacement.
+
+### Compatibility and tests
+
+Inspect nested radical bars, the first cell of arrays with `\hline` and
+the `\cancelto` arrow. These can differ visually even when parsing succeeds.
+Neither engine handles the tested `\shortintertext` and boxed `empheq` cases.
+For commands and reference images see the [renderer report](RENDERERS.md).
+
+From a checkout with Node 24+, Python 3 and Info-ZIP, run the following.
+
+```sh
+npm ci --include=dev
+npx playwright install --with-deps chromium firefox webkit
+npm test
+npm run test:compatibility
+npm run test:e2e
+npm run sizes
+npm run benchmark
 ```
 
 ---
@@ -180,7 +223,7 @@ npm install edicuatex
 
 Serve `node_modules/edicuatex/` as static files and open `index.html`. It is the
 same tree as this repository; MathJax is not in the package, and the pages get it
-from the CDN unless you also run `npm run vendor` (see above).
+from the CDN if the local copy is missing (see above).
 
 Releases are cut by pushing a tag: `git tag v1.5.0 && git push origin v1.5.0`.
 

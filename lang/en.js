@@ -1,5 +1,6 @@
 // Default language (es). It'll use eXe's translations if available
 $i18n['eXe'] = {
+    'Math renderer': 'Math renderer',
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': _('EdiCuaTeX - LaTeX Equation Editor'),
     'Create mathematical formulas visually, copy them or download them as images.': _('Create mathematical formulas visually, copy them or download them as images.'),

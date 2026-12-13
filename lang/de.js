@@ -1,5 +1,6 @@
 // German translation (de)
 $i18n['de'] = {
+    'Math renderer': 'Formeldarstellung',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX – LaTeX-Gleichungseditor',
     'Create mathematical formulas visually, copy them or download them as images.': 'Erstellen Sie mathematische Formeln visuell, kopieren Sie sie oder laden Sie sie als Bilder herunter.',
     'Educational Applications Laboratory': 'Labor für Bildungsanwendungen',

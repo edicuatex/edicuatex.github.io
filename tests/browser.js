@@ -1,0 +1,34 @@
+const { test: base, expect } = require('@playwright/test');
+
+const test = base.extend({
+    page: async ({ page, baseURL }, use) => {
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('console', message => {
+            if (message.type() === 'error') errors.push(message.text());
+        });
+        await page.route('**/*', async route => {
+            const url = route.request().url();
+            if (url.startsWith(baseURL + '/') && route.request().resourceType() === 'document') {
+                const response = await route.fetch();
+                return route.fulfill({ response, headers: {
+                    ...response.headers(),
+                    'Content-Security-Policy': "default-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:"
+                } });
+            }
+            if (url.startsWith(baseURL + '/') || url.startsWith('blob:')) return route.continue();
+            errors.push(url);
+            return route.abort();
+        });
+        await use(page);
+        expect(errors).toEqual([]);
+    }
+});
+
+async function useTemml(page) {
+    await page.addInitScript(() => localStorage.setItem('mathEngine', 'temml'));
+    await page.goto('/');
+    await expect(page.locator('.toolbar-btn math').first()).toBeVisible();
+}
+
+module.exports = { test, expect, useTemml };

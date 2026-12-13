@@ -1,5 +1,6 @@
 // Basque translation (eu)
 $i18n['eu'] = {
+    'Math renderer': 'Formulen motorra',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - LaTeX Ekuazio Editorea',
     'Create mathematical formulas visually, copy them or download them as images.': 'Sortu formula matematikoak bisualki, kopiatu edo deskargatu irudi gisa.',
     'Educational Applications Laboratory': 'Hezkuntza Aplikazioen Laborategia',

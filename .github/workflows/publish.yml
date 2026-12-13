@@ -46,6 +46,10 @@ jobs:
           ! tar -tzf edicuatex-*.tgz | grep -q "^package/js/mathjax/"
           tar -tzf edicuatex-*.tgz | grep -q "^package/index.html$"
           tar -tzf edicuatex-*.tgz | grep -q "^package/menus/base.json$"
+          tar -tzf edicuatex-*.tgz | grep -q "^package/js/math-renderer.js$"
+          for file in temml.min.js mhchem.min.js Temml-Latin-Modern.css EdiCuaTeXScript.woff2 OFL-1.1.txt latinmodernmath.woff2 NOTICE.txt; do
+            tar -tzf edicuatex-*.tgz | grep -Fxq "package/js/temml/$file"
+          done
 
       - name: Publish
         run: npm publish ./edicuatex-*.tgz

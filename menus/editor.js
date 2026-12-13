@@ -1,3 +1,10 @@
+// Menu data can come from an arbitrary JSON file.
+function escapeMenuText(value) {
+    const span = document.createElement('span');
+    span.textContent = value;
+    return span.innerHTML.replaceAll('"', '&quot;');
+}
+
 const MANIFEST_URL = './menus.json';
 const DEFAULT_BASE_URL = './base.json';
 
@@ -185,7 +192,7 @@ function renderEditor(currentData) {
         categoryDiv.dataset.catId = catIndex;
         const header = document.createElement('div');
         header.className = 'flex justify-between items-center mb-3 pb-2 border-b';
-        header.innerHTML = `<div class="flex items-center"><span class="drag-handle cat-drag-handle">&#9776;</span><span class="toggle-collapse-btn text-gray-500 hover:text-gray-800" data-cat-index="${catIndex}"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span><h3 class="text-xl font-semibold text-gray-700 ml-1">${cat.nombre} (${cat.elementos ? cat.elementos.length : 0})</h3></div><div class="space-x-2"><button data-cat-index="${catIndex}" class="edit-cat-btn text-blue-500 hover:text-blue-700" title="${_('Edit category')}">&#9998;</button><button data-cat-index="${catIndex}" class="delete-cat-btn text-red-500 hover:text-red-700" title="${_('Delete category')}">&#10006;</button><button data-cat-index="${catIndex}" class="add-el-btn bg-green-500 text-white text-sm px-3 py-1 rounded hover:bg-green-600" title="${_('Add element')}">+</button></div>`;
+        header.innerHTML = `<div class="flex items-center"><span class="drag-handle cat-drag-handle">&#9776;</span><span class="toggle-collapse-btn text-gray-500 hover:text-gray-800" data-cat-index="${catIndex}"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></span><h3 class="text-xl font-semibold text-gray-700 ml-1">${escapeMenuText(cat.nombre)} (${cat.elementos ? cat.elementos.length : 0})</h3></div><div class="space-x-2"><button data-cat-index="${catIndex}" class="edit-cat-btn text-blue-500 hover:text-blue-700" title="${_('Edit category')}">&#9998;</button><button data-cat-index="${catIndex}" class="delete-cat-btn text-red-500 hover:text-red-700" title="${_('Delete category')}">&#10006;</button><button data-cat-index="${catIndex}" class="add-el-btn bg-green-500 text-white text-sm px-3 py-1 rounded hover:bg-green-600" title="${_('Add element')}">+</button></div>`;
         const elementsList = document.createElement('div');
         elementsList.className = 'elements-list space-y-2 pl-8';
         if (isCollapsed) elementsList.classList.add('hidden');
@@ -195,7 +202,7 @@ function renderEditor(currentData) {
                 const elDiv = document.createElement('div');
                 elDiv.className = 'editor-item flex justify-between items-center p-2 rounded-md bg-white border border-gray-200 transition-colors duration-300';
                 elDiv.dataset.editorId = `${catIndex}-${elIndex}`;
-                elDiv.innerHTML = `<div class="flex items-center truncate"><span class="drag-handle el-drag-handle">&#9776;</span><div class="truncate"><strong class="text-sm font-medium">${el.title || el.type || _('Element')}</strong><p class="text-xs text-gray-500 truncate font-mono">${el.latex || ''}</p></div></div><div class="flex-shrink-0 space-x-2"><button data-cat-index="${catIndex}" data-el-index="${elIndex}" class="edit-el-btn text-blue-500 hover:text-blue-700" title="${_('Edit element')}">&#9998;</button><button data-cat-index="${catIndex}" data-el-index="${elIndex}" class="delete-el-btn text-red-500 hover:text-red-700" title="${_('Delete element')}">&#10006;</button></div>`;
+                elDiv.innerHTML = `<div class="flex items-center truncate"><span class="drag-handle el-drag-handle">&#9776;</span><div class="truncate"><strong class="text-sm font-medium">${escapeMenuText(el.title || el.type || _('Element'))}</strong><p class="text-xs text-gray-500 truncate font-mono">${escapeMenuText(el.latex || '')}</p></div></div><div class="flex-shrink-0 space-x-2"><button data-cat-index="${catIndex}" data-el-index="${elIndex}" class="edit-el-btn text-blue-500 hover:text-blue-700" title="${_('Edit element')}">&#9998;</button><button data-cat-index="${catIndex}" data-el-index="${elIndex}" class="delete-el-btn text-red-500 hover:text-red-700" title="${_('Delete element')}">&#10006;</button></div>`;
                 elementsList.appendChild(elDiv);
             });
         }
@@ -207,6 +214,7 @@ function renderEditor(currentData) {
 }
 
 function renderPreview(currentData) {
+    const pending = [];
     ui.previewContainer.innerHTML = '';
     if (!currentData || !currentData.categorias || currentData.categorias.length === 0) {
         ui.previewContainer.innerHTML = `<p class="text-gray-500 text-center">${_('The preview will appear here.')}</p>`;
@@ -216,7 +224,7 @@ function renderPreview(currentData) {
         const categoryDiv = document.createElement('div');
         categoryDiv.className = 'mb-6 preview-category';
         categoryDiv.dataset.previewCatId = catIndex;
-        categoryDiv.innerHTML = `<h3 class="text-xl font-semibold text-gray-700 mb-3">${cat.nombre} (${cat.elementos ? cat.elementos.length : 0})</h3>`;
+        categoryDiv.innerHTML = `<h3 class="text-xl font-semibold text-gray-700 mb-3">${escapeMenuText(cat.nombre)} (${cat.elementos ? cat.elementos.length : 0})</h3>`;
         const gridDiv = document.createElement('div');
         gridDiv.className = 'grid gap-2';
         gridDiv.style.gridTemplateColumns = cat.grid_template_columns || 'repeat(auto-fit, minmax(80px, 1fr))';
@@ -232,7 +240,7 @@ function renderPreview(currentData) {
                 contentWrapper.className = 'math-content-wrapper';
                 contentWrapper.style.textAlign = 'center';
                 const latexToRender = el.display || el.latex;
-                contentWrapper.textContent = `\\(${latexToRender}\\)`;
+                pending.push(mathRenderer.render(latexToRender, contentWrapper));
                 button.appendChild(contentWrapper);
                 button.addEventListener('click', handlePreviewClick);
                 button.addEventListener('dblclick', handlePreviewDblClick);
@@ -243,27 +251,23 @@ function renderPreview(currentData) {
         ui.previewContainer.appendChild(categoryDiv);
     });
     
-    if (typeof MathJax !== "undefined" && MathJax.typesetPromise) {
-        ui.previewContainer.classList.add('mathjax-processing');
-        MathJax.typesetPromise([ui.previewContainer])
-            .catch((err) => console.log('MathJax error: ' + err.message))
-            .finally(() => {
-                ui.previewContainer.classList.remove('mathjax-processing');
-                document.querySelectorAll('.preview-item').forEach(button => {
-                    const mathContainer = button.querySelector('mjx-container');
-                    if (mathContainer) {
-                        const buttonWidth = button.clientWidth - 16;
-                        const mathWidth = mathContainer.scrollWidth;
-                        mathContainer.style.transform = 'scale(1)';
-                        if (mathWidth > buttonWidth) {
-                            const scale = buttonWidth / mathWidth;
-                            mathContainer.style.transform = `scale(${scale})`;
-                            mathContainer.style.transformOrigin = 'center left';
-                        }
-                    }
-                });
-            });
-    }
+    ui.previewContainer.classList.add('mathjax-processing');
+    Promise.all(pending).then(() => {
+        ui.previewContainer.classList.remove('mathjax-processing');
+        document.querySelectorAll('.preview-item').forEach(button => {
+            const mathContainer = button.querySelector('.math-content-wrapper');
+            if (mathContainer) {
+                const buttonWidth = button.clientWidth - 16;
+                const mathWidth = mathContainer.scrollWidth;
+                mathContainer.style.transform = 'scale(1)';
+                if (mathWidth > buttonWidth) {
+                    const scale = buttonWidth / mathWidth;
+                    mathContainer.style.transform = `scale(${scale})`;
+                    mathContainer.style.transformOrigin = 'center left';
+                }
+            }
+        });
+    });
 }
 
 function renderCategoryNavigator(currentData) {
@@ -440,7 +444,7 @@ function showRenameTabModal(tabId) {
     const tab = tabs.find(t => t.id === tabId);
     if (!tab) return;
     ui.modalTitle.textContent = _('Rename set');
-    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="tab-name" class="block text-sm font-medium text-gray-700">${_('Set name')}</label><input type="text" id="tab-name" value="${tab.name || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required></div></div>`;
+    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="tab-name" class="block text-sm font-medium text-gray-700">${_('Set name')}</label><input type="text" id="tab-name" value="${escapeMenuText(tab.name || '')}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required></div></div>`;
     onSaveCallback = () => {
         const newName = document.getElementById('tab-name').value.trim();
         if (!newName) {
@@ -892,9 +896,9 @@ let onSaveCallback = null;
 function showCategoryModal(title, categoryData = {}, onSave, includeGridTemplate = false) {
     ui.modalTitle.textContent = title;
     const gridField = includeGridTemplate
-        ? `<div><label for="cat-grid" class="block text-sm font-medium text-gray-700">${_('CSS Grid Template')}</label><input type="text" id="cat-grid" value="${categoryData.grid_template_columns || 'repeat(auto-fit, minmax(80px, 1fr))'}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm"></div>`
+        ? `<div><label for="cat-grid" class="block text-sm font-medium text-gray-700">${_('CSS Grid Template')}</label><input type="text" id="cat-grid" value="${escapeMenuText(categoryData.grid_template_columns || 'repeat(auto-fit, minmax(80px, 1fr))')}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm"></div>`
         : '';
-    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="cat-nombre" class="block text-sm font-medium text-gray-700">${_('Name')}</label><input type="text" id="cat-nombre" value="${categoryData.nombre || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required></div>${gridField}</div>`;
+    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="cat-nombre" class="block text-sm font-medium text-gray-700">${_('Name')}</label><input type="text" id="cat-nombre" value="${escapeMenuText(categoryData.nombre || '')}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required></div>${gridField}</div>`;
     onSaveCallback = () => {
         const formData = {
             nombre: document.getElementById('cat-nombre').value,
@@ -911,7 +915,7 @@ function showCategoryModal(title, categoryData = {}, onSave, includeGridTemplate
 
 function showElementModal(title, elementData = {}, onSave, catIndex, elIndex) {
     ui.modalTitle.textContent = title;
-    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="el-title" class="block text-sm font-medium">${_('Title')}</label><input type="text" id="el-title" value="${elementData.title || ''}" class="mt-1 block w-full px-3 py-2 border rounded-md" required></div><div><label for="el-latex" class="block text-sm font-medium">${_('LaTeX (insert)')}</label><textarea id="el-latex" rows="3" class="mt-1 block w-full px-3 py-2 border rounded-md font-mono" required>${elementData.latex || ''}</textarea></div><div><label for="el-display" class="block text-sm font-medium">${_('LaTeX (display)')}</label><textarea id="el-display" rows="3" class="mt-1 block w-full px-3 py-2 border rounded-md font-mono">${elementData.display || ''}</textarea><p class="text-xs text-gray-500 mt-1">${_('Optional. If left blank, the insert LaTeX will be used.')}</p></div></div>`;
+    ui.modalForm.innerHTML = `<div class="space-y-4"><div><label for="el-title" class="block text-sm font-medium">${_('Title')}</label><input type="text" id="el-title" value="${escapeMenuText(elementData.title || '')}" class="mt-1 block w-full px-3 py-2 border rounded-md" required></div><div><label for="el-latex" class="block text-sm font-medium">${_('LaTeX (insert)')}</label><textarea id="el-latex" rows="3" class="mt-1 block w-full px-3 py-2 border rounded-md font-mono" required>${escapeMenuText(elementData.latex || '')}</textarea></div><div><label for="el-display" class="block text-sm font-medium">${_('LaTeX (display)')}</label><textarea id="el-display" rows="3" class="mt-1 block w-full px-3 py-2 border rounded-md font-mono">${escapeMenuText(elementData.display || '')}</textarea><p class="text-xs text-gray-500 mt-1">${_('Optional. If left blank, the insert LaTeX will be used.')}</p></div></div>`;
     
     if (catIndex !== undefined && elIndex !== undefined) {
         const moveContainer = document.createElement('div');

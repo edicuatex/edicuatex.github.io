@@ -1,0 +1,34 @@
+name: Renderers
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/**', 'hotfix/**']
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    # Keep browser text rasterization on the platform of the reviewed snapshots.
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npm test
+      - run: npm run sizes
+      - run: npx playwright install chromium firefox webkit
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: renderer-reports
+          path: |
+            reports/
+            test-results/
+          retention-days: 7

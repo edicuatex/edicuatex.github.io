@@ -1,0 +1,126 @@
+const temmlBase = new URL('temml/', document.currentScript.src);
+
+function loadAsset(url, stylesheet = false) {
+    return new Promise((resolve, reject) => {
+        const node = document.createElement(stylesheet ? 'link' : 'script');
+        if (stylesheet) {
+            node.rel = 'stylesheet';
+            node.href = url;
+        } else {
+            node.src = url;
+        }
+        node.onload = () => resolve();
+        node.onerror = () => {
+            node.remove();
+            reject(new Error('Cannot load ' + url));
+        };
+        document.head.appendChild(node);
+    });
+}
+
+function selectedEngine() {
+    try {
+        const value = isInExe ? parent.tinymce.activeEditor.settings.edicuatex_engine
+                              : editorStorage?.getItem('mathEngine');
+        return value === 'temml' ? value : 'mathjax';
+    } catch {
+        return 'mathjax';
+    }
+}
+
+const mathRenderer = (() => {
+    let engine = selectedEngine();
+    let mathjaxReady, temmlReady;
+    let mathjaxUnavailable = false;
+    let queue = Promise.resolve();
+    const requests = new WeakMap();
+
+    async function startTemml() {
+        await Promise.all([
+            loadAsset(new URL('Temml-Latin-Modern.css', temmlBase), true),
+            loadAsset(new URL('temml.min.js', temmlBase))
+        ]);
+        if (typeof temml === 'undefined') throw new Error('Temml unavailable');
+        await loadAsset(new URL('mhchem.min.js', temmlBase));
+        await Promise.all([
+            document.fonts.load('16px "Latin Modern Math"'),
+            document.fonts.load('16px Temml', '𝒜')
+        ]);
+        temml.renderToString('\\ce{H2O}', { throwOnError: true });
+    }
+
+    async function mathjax(latex, display = true) {
+        await (mathjaxReady ??= startMathJax().catch(error => {
+            mathjaxUnavailable = true;
+            throw error;
+        }));
+        // Reset and convert together so menu macros and labels cannot leak into later input.
+        const conversion = queue.then(() => {
+            MathJax.texReset();
+            MathJax.tex2mml('\\begingroupSandbox');
+            return MathJax.tex2svgPromise(latex, { display });
+        });
+        queue = conversion.catch(() => {});
+        const node = await conversion;
+        if (!node.querySelector('svg') || node.querySelector('[data-mml-node="merror"], merror, [data-mjx-error]')) {
+            throw new Error('Syntax error');
+        }
+        return node;
+    }
+
+    async function render(latex, target, display = false) {
+        const request = {};
+        requests.set(target, request);
+        const current = () => requests.get(target) === request;
+        if (!latex) return target.replaceChildren();
+
+        if (engine === 'temml') {
+            try {
+                await (temmlReady ??= startTemml());
+            } catch {
+                engine = 'mathjax';
+                const selector = document.getElementById('math-engine');
+                if (selector) selector.value = engine;
+            }
+            if (!current()) return;
+            if (engine === 'temml') {
+                try {
+                    const container = document.createElement('span');
+                    temml.render(latex, container, {
+                        displayMode: display, throwOnError: true, trust: false, maxExpand: 1000
+                    });
+                    if (container.querySelector('math') && !container.querySelector('merror, .temml-error, .tml-ref')) {
+                        target.replaceChildren(...container.childNodes);
+                        return;
+                    }
+                } catch {
+                    // Unsupported TeX and unfinished input both reach this path.
+                }
+                if (display) {
+                    await new Promise(resolve => setTimeout(resolve, 300));
+                    if (!current()) return;
+                }
+            }
+        }
+        try {
+            const node = await mathjax(latex, display);
+            if (current()) target.replaceChildren(node);
+        } catch {
+            if (current()) target.textContent = mathjaxUnavailable ? _('Could not load') + ' MathJax' : _('Syntax error');
+        }
+    }
+
+    function setupSelector(refresh) {
+        if (isInExe) return;
+        const selector = document.getElementById('math-engine');
+        selector.hidden = false;
+        selector.value = engine;
+        selector.addEventListener('change', () => {
+            engine = selector.value;
+            try { editorStorage?.setItem('mathEngine', engine); } catch { /* session only */ }
+            refresh();
+        });
+    }
+
+    return { render, setupSelector, renderToSVG: mathjax };
+})();

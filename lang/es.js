@@ -1,5 +1,6 @@
 // Spanish translation (es)
 $i18n['es'] = {
+    'Math renderer': 'Motor de fórmulas',
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor de Ecuaciones LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crea fórmulas matemáticas visualmente, cópialas o descárgalas como imágenes.',
