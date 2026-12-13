@@ -41,7 +41,7 @@ function setupLanguageSelector() {
 
 function changeLanguage(newLang) {
     document.documentElement.lang = newLang;
-    editorStorage?.setItem('userLanguage', newLang);
+    editorStorage.setItem('userLanguage', newLang);
     document.querySelectorAll('.language-option').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.lang === newLang);
     });
@@ -202,9 +202,8 @@ async function initializeLatexEditor() {
     }
 
     // --- Prefill from eXeLearning Selection (URL Parameter) ---
-    const urlSel = new URLSearchParams(window.location.search).get('sel');
-    if (urlSel) {
-        const originalSel = decodeURIComponent(urlSel);
+    const originalSel = new URLSearchParams(window.location.search).get('sel');
+    if (originalSel) {
         autoPickDelimiter(originalSel, { fromSelection: true });
         latexInput.value = stripLatexDelimiters(originalSel);
     }
@@ -240,9 +239,15 @@ async function initializeLatexEditor() {
     
     // --- CORE FUNCTIONS (RESTORED AND INTERNATIONALIZED) ---
 
-    const loadRecents = () => { recentSymbols = JSON.parse(editorStorage?.getItem('latexRecents') || '[]'); };
-    const saveRecents = () => { editorStorage?.setItem('latexRecents', JSON.stringify(recentSymbols)); };
-    const clearRecents = () => { recentSymbols = []; editorStorage?.removeItem('latexRecents'); rebuildToolbarAndUI(); };
+    function savedList(key) {
+        try {
+            const items = JSON.parse(editorStorage.getItem(key));
+            return Array.isArray(items) ? items : [];
+        } catch { return []; }
+    }
+    const loadRecents = () => { recentSymbols = savedList('latexRecents').filter(item => typeof item === 'string'); };
+    const saveRecents = () => { editorStorage.setItem('latexRecents', JSON.stringify(recentSymbols)); };
+    const clearRecents = () => { recentSymbols = []; saveRecents(); rebuildToolbarAndUI(); };
     
     const createRecentsTab = () => {
         if (document.querySelector('[data-tab="recientes"]')) return;
@@ -278,13 +283,14 @@ async function initializeLatexEditor() {
         const added = Array.from(loadedMenus.values())
             .filter(m => m.source !== 'default' && m.source !== 'localfile')
             .map(m => ({ id: m.id, url: m.url, source: m.source, name: m.name }));
-        editorStorage?.setItem('latexAddedMenus', JSON.stringify(added));
+        editorStorage.setItem('latexAddedMenus', JSON.stringify(added));
     };
 
-    const loadAddedMenusFromStorage = () => JSON.parse(editorStorage?.getItem('latexAddedMenus') || '[]');
-    const loadDisabledMenusFromStorage = () => JSON.parse(editorStorage?.getItem('latexDisabledMenus') || '[]');
+    const loadAddedMenusFromStorage = () => savedList('latexAddedMenus').filter(item =>
+        typeof item?.id === 'string' && typeof item.url === 'string' && item.url.trim());
+    const loadDisabledMenusFromStorage = () => savedList('latexDisabledMenus').filter(item => typeof item === 'string');
     const saveDisabledMenusToStorage = (disabledIds) => {
-        editorStorage?.setItem('latexDisabledMenus', JSON.stringify(Array.from(disabledIds)));
+        editorStorage.setItem('latexDisabledMenus', JSON.stringify(Array.from(disabledIds)));
     };
 
     const resolveMenuUrl = (rawUrl) => {
@@ -347,8 +353,9 @@ async function initializeLatexEditor() {
         const menuOrder = ['default', 'github', 'url', 'localfile'];
         const sortedMenus = Array.from(loadedMenus.values()).sort((a,b) => menuOrder.indexOf(a.source) - menuOrder.indexOf(b.source));
         for (const menu of sortedMenus) {
-            if (!menu.data || !menu.data.categorias) continue;
+            if (!Array.isArray(menu.data?.categorias)) continue;
             for (const categoria of menu.data.categorias) {
+                if (!Array.isArray(categoria?.elementos)) continue;
                 if (!allCategories.has(categoria.id)) {
                      allCategories.set(categoria.id, { ...categoria, elementos: [...categoria.elementos] });
                 } else {
@@ -631,8 +638,9 @@ async function initializeLatexEditor() {
             }
             recentSymbols.forEach(latexCode => {
                 for (const menu of loadedMenus.values()) {
-                    if (!menu.data || !menu.data.categorias) continue;
+                    if (!Array.isArray(menu.data?.categorias)) continue;
                     for (const categoria of menu.data.categorias) {
+                        if (!Array.isArray(categoria?.elementos)) continue;
                         const found = categoria.elementos.find(el => el && el.latex === latexCode);
                         if (found) { elementsToRender.push(found); return; }
                     }
@@ -673,7 +681,10 @@ async function initializeLatexEditor() {
         const button = event.target.closest('.tab-btn');
         if (!button) return;
         tabsContainer.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-        toolbar.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        toolbar.querySelectorAll('.tab-content.active').forEach(content => {
+            content.classList.remove('active');
+            content.replaceChildren();
+        });
         button.classList.add('active');
         const tabId = button.dataset.tab;
         document.getElementById(`tab-${tabId}`).classList.add('active');
@@ -801,7 +812,10 @@ async function initializeLatexEditor() {
         try {
              const tinymceRef = parent && parent.tinymce ? parent.tinymce : null;
             if (isInExe && tinymceRef && tinymceRef.activeEditor) {
-                tinymceRef.activeEditor.execCommand('mceReplaceContent', false, latexToInsert);
+                // mceReplaceContent parses HTML, including comparison signs and entities.
+                const text = document.createElement('span');
+                text.textContent = latexToInsert;
+                tinymceRef.activeEditor.execCommand('mceReplaceContent', false, text.innerHTML);
                 tinymceRef.activeEditor.windowManager?.close();
                 return;
             }

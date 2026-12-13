@@ -1,6 +1,12 @@
-// A privacy setting may deny access even to the localStorage property.
-let editorStorage;
-try { editorStorage = window.localStorage; } catch { /* session only */ }
+// Sandboxed frames and full storage can deny individual operations.
+const editorStorage = {
+    getItem(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+    },
+    setItem(key, value) {
+        try { localStorage.setItem(key, value); } catch { /* session only */ }
+    }
+};
 
 /* LANGUAGE TOOLS */
 // Define the object that will hold the translations
@@ -23,7 +29,7 @@ if (isInExe) {
         return str;
     }
     // Setup for standalone execution (browser language detection or localStorage)
-    const savedLang = editorStorage?.getItem('userLanguage');
+    const savedLang = editorStorage.getItem('userLanguage');
     const browserLang = navigator.language.split('-')[0];
     const supportedLangs = ['en', 'es', 'ca', 'gl', 'eu', 'de'];
     function getLangParam() {
@@ -130,6 +136,9 @@ window.MathJax = {
             '[-]': ['noundefined'],
             '[+]': ['begingroup', 'cases', 'mathtools', 'color', 'mhchem']
         }
+    },
+    options: {
+        safeOptions: { safeProtocols: { file: false } }
     },
     svg: {
         fontCache: 'local'

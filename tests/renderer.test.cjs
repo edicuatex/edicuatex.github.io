@@ -11,7 +11,7 @@ function setup(preference, host, failed = '') {
     const context = {
         URL, _: text => text, isInExe: !!host,
         parent: { tinymce: { activeEditor: { settings: host } } },
-        editorStorage: { getItem: () => preference },
+        editorStorage: { getItem: () => preference, setItem() {} },
         document: {
             currentScript: { src: 'http://localhost/js/math-renderer.js' },
             createElement: () => ({}), getElementById: () => null,
@@ -36,12 +36,12 @@ function setup(preference, host, failed = '') {
             loads.push('mathjax');
             if (failed === 'mathjax') throw new Error();
         },
-        MathJax: { texReset() {}, tex2mml() {}, tex2svgPromise: async latex => ({
-            svg: latex, querySelector: selector => selector === 'svg'
+        MathJax: { startup: {}, texReset() {}, tex2mml() {}, tex2svgPromise: async latex => ({
+            svg: latex, querySelectorAll: () => [], querySelector: selector => selector === 'svg'
         }) }
     };
     const renderer = vm.runInNewContext(source + '\nmathRenderer', context);
-    const target = { replaceChildren(node) { this.node = node; } };
+    const target = { isConnected: true, replaceChildren(node) { this.node = node; } };
     return { renderer, target, context, loads };
 }
 
@@ -87,7 +87,7 @@ test('a late SVG cannot overwrite new input or a cleared preview', async () => {
     const old = renderer.render('unsupported', target);
     await started.promise;
     await renderer.render('new', target);
-    pending.resolve({ querySelector: selector => selector === 'svg' });
+    pending.resolve({ querySelectorAll: () => [], querySelector: selector => selector === 'svg' });
     await old;
     assert.equal(target.node.latex, 'new');
     await renderer.render('', target);
@@ -106,4 +106,79 @@ test('only chemistry needs mhchem in the browser distribution', () => {
         } catch { return true; }
     });
     assert.deepEqual(failures, chemistry);
+});
+
+test('skip superseded requests during startup and conversion, preserve export and recover', async () => {
+    for (const loading of [true, false]) {
+        const { renderer, context, target } = setup('mathjax');
+        const gate = Promise.withResolvers();
+        const started = Promise.withResolvers();
+        const calls = [];
+        const convert = context.MathJax.tex2svgPromise;
+        if (loading) context.startMathJax = () => gate.promise;
+        context.MathJax.tex2svgPromise = async latex => {
+            calls.push(latex);
+            started.resolve();
+            await gate.promise;
+            if (latex === 'bad') throw new Error('conversion failed');
+            return convert(latex);
+        };
+        const first = renderer.render('first', target);
+        if (!loading) await started.promise;
+        const button = { ...target };
+        const pending = [first, renderer.render('second', target), renderer.render('third', target),
+            renderer.render('button', button), renderer.render('bad', { ...target })];
+        button.isConnected = false;
+        await renderer.render('', target);
+        const image = renderer.renderToSVG('image');
+        gate.resolve();
+        await Promise.all(pending);
+        assert.equal(target.node, undefined);
+        assert.equal((await image).svg, 'image');
+        await renderer.render('last', target);
+        assert.equal(target.node.svg, 'last');
+        assert.deepEqual(calls, [...loading ? [] : ['first'], 'bad', 'image', 'last']);
+    }
+});
+
+test('selection invalidates a queue and explicitly retries failed startup once', async () => {
+    const { renderer, context, loads, target } = setup('mathjax', null, 'mathjax');
+    let change;
+    const select = { addEventListener(type, handler) { change = handler; } };
+    context.document.getElementById = () => select;
+    renderer.setupSelector(() => {});
+    await renderer.render('x', target);
+    await renderer.render('y', target);
+    assert.deepEqual(loads, ['mathjax']);
+    const gate = Promise.withResolvers();
+    context.startMathJax = () => gate.promise;
+    change();
+    const stale = renderer.render('old', target);
+    select.value = 'temml';
+    change();
+    gate.resolve();
+    await stale;
+    assert.equal(target.node, undefined);
+    await renderer.render('new', target);
+    assert.equal(target.node.latex, 'new');
+});
+
+test('retry a missing chemistry extension only after reselection', async () => {
+    const { renderer, context, loads, target } = setup('temml', null, 'mhchem.min.js');
+    const select = { addEventListener(type, handler) { this.change = handler; } };
+    context.document.getElementById = () => select;
+    renderer.setupSelector(() => {});
+    await renderer.render('x', target);
+    await renderer.render('y', target);
+    assert.equal(select.value, 'mathjax');
+    assert.equal(target.node.svg, 'y');
+    context.document.head.appendChild = node => {
+        loads.push(node.src.pathname.split('/').pop());
+        node.onload();
+    };
+    select.value = 'temml';
+    select.change();
+    await renderer.render('z', target);
+    assert.equal(target.node.latex, 'z');
+    assert.deepEqual(loads, ['Temml-Latin-Modern.css', 'temml.min.js', 'mhchem.min.js', 'mathjax', 'mhchem.min.js']);
 });

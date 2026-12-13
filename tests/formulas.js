@@ -10,15 +10,15 @@ function menus() {
     for (const file of fs.readdirSync('menus', { recursive: true }).filter(name => name.endsWith('.json'))) {
         const data = JSON.parse(fs.readFileSync('menus/' + file));
         for (const category of data.categorias || []) {
-            for (const item of category.elementos || []) {
+            for (const [index, item] of (category.elementos || []).entries()) {
                 for (const field of ['latex', 'display']) {
                     const value = item[field];
                     if (!value) continue;
                     function add(latex, language) {
                         if (!expressions.has(latex)) expressions.set(latex, []);
                         expressions.get(latex).push({
-                            file, category: category.id, field, language,
-                            template: field === 'latex' && !!item.display && value.includes('{}')
+                            file, category: category.id || category.nombre, index, field, language,
+                            template: field === 'latex' && !!item.display && /\{\s*\}/.test(latex)
                         });
                     }
                     add(value);

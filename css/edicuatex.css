@@ -361,6 +361,7 @@ a {
 }
 
 .panel {
+    min-width: 0;
     background: var(--white);
     padding: 25px;
     border-radius: var(--border-radius);
@@ -423,6 +424,11 @@ a {
     justify-content: center;
     background: var(--light-gray);
     flex-grow: 1;
+}
+
+/* Each editor expression numbers its own equations, independently of menu items. */
+#preview, .toolbar-btn {
+    counter-reset: tmlEqnNo;
 }
 
 #preview {
