@@ -1,5 +1,8 @@
 // Spanish translation (es)
 $i18n['es'] = {
+    'Math renderer (experimental)': 'Motor de fórmulas (experimental)',
+    'MathJax — Maximum LaTeX compatibility (default).': 'MathJax — Máxima compatibilidad con LaTeX (predeterminado).',
+    'Temml — Experimental native MathML with MathJax fallback.': 'Temml — MathML nativo experimental con MathJax como alternativa.',
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor de Ecuaciones LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crea fórmulas matemáticas visualmente, cópialas o descárgalas como imágenes.',

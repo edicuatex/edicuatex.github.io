@@ -4,8 +4,9 @@
     <meta charset="utf-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
     <title>EdiCuaTeX - LaTeX Equation Editor</title>
-    <!-- Load translation tools and MathJax -->
+    <!-- Load translation tools and renderers -->
     <script src="js/edicuatex-tools.js"></script>
+    <script src="js/math-renderer.js"></script>
     <!-- Default language (en) -->
     <script src="lang/en.js"></script>
     <!-- Available translations (they will be used instead of en or eXe's if possible) -->
@@ -90,7 +91,7 @@
                     <h2 data-i18n-key="Preview">Preview</h2>
                 </div>
                 <div class="preview-container">
-                    <div id="preview"></div>
+                    <div id="preview" aria-live="polite"></div>
                 </div>
                 <div class="panel-actions">
                     <button class="btn btn-success" id="view-image-button" data-i18n-key="View image">View image</button>
@@ -114,6 +115,17 @@
                 <a href="menus/editor.html" target="_blank" rel="noopener noreferrer" data-i18n-key="Menu Editor" id="menu-editor-link">Menu Editor</a>.
             </p>
             <div class="modal-body">
+                <div class="form-group" id="renderer-settings" hidden>
+                    <label for="math-engine" data-i18n-key="Math renderer (experimental)">Math renderer (experimental)</label>
+                    <select id="math-engine" aria-describedby="renderer-help">
+                        <option value="mathjax">MathJax</option>
+                        <option value="temml">Temml</option>
+                    </select>
+                    <div id="renderer-help">
+                        <div data-i18n-key="MathJax — Maximum LaTeX compatibility (default).">MathJax — Maximum LaTeX compatibility (default).</div>
+                        <div data-i18n-key="Temml — Experimental native MathML with MathJax fallback.">Temml — Experimental native MathML with MathJax fallback.</div>
+                    </div>
+                </div>
                 <h3 data-i18n-key="Available menus">Available menus</h3>
                 <ul class="menu-list" id="available-menus-list">
                     <li data-i18n-key="Loading...">Loading...</li>

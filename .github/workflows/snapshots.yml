@@ -1,0 +1,28 @@
+name: Review renderer snapshots
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  snapshots:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --include=dev
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test visual --update-snapshots=all
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: renderer-snapshots-${{ github.sha }}
+          path: |
+            tests/visual.spec.js-snapshots/
+            reports/
+            test-results/
+          retention-days: 7

@@ -1,5 +1,8 @@
 // German translation (de)
 $i18n['de'] = {
+    'Math renderer (experimental)': 'Formeldarstellung (experimentell)',
+    'MathJax — Maximum LaTeX compatibility (default).': 'MathJax — Maximale LaTeX-Kompatibilität (Standard).',
+    'Temml — Experimental native MathML with MathJax fallback.': 'Temml — Experimentelles natives MathML mit MathJax als Ersatz.',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX – LaTeX-Gleichungseditor',
     'Create mathematical formulas visually, copy them or download them as images.': 'Erstellen Sie mathematische Formeln visuell, kopieren Sie sie oder laden Sie sie als Bilder herunter.',
     'Educational Applications Laboratory': 'Labor für Bildungsanwendungen',

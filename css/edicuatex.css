@@ -426,6 +426,11 @@ a {
     flex-grow: 1;
 }
 
+/* Each editor expression numbers its own equations, independently of menu items. */
+#preview, .toolbar-btn {
+    counter-reset: tmlEqnNo;
+}
+
 #preview {
     font-size: 24px;
     color: var(--text-color);
@@ -449,7 +454,7 @@ a {
     font-weight: 500;
 }
 
-#delimiter-selector {
+#math-engine, #delimiter-selector {
     font-family: inherit;
     padding: 5px 8px;
     border-radius: 8px;
@@ -775,5 +780,11 @@ a {
     }
     .matrix-builder {
         justify-content: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .toolbar-btn[data-recent-key*="cfrac"] > math {
+        font-size: 0.9em;
     }
 }

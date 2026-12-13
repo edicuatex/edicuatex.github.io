@@ -143,7 +143,8 @@ label[for='custom-file-input']:hover {
     background: #4b986c !important;
 }
 
-.preview-button { 
+.preview-button {
+    counter-reset: tmlEqnNo;
     display: flex; 
     justify-content: center; 
     align-items: center; 

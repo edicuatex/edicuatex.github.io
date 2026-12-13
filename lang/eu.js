@@ -1,5 +1,8 @@
 // Basque translation (eu)
 $i18n['eu'] = {
+    'Math renderer (experimental)': 'Formulen motorra (esperimentala)',
+    'MathJax — Maximum LaTeX compatibility (default).': 'MathJax — LaTeX bateragarritasun handiena (lehenetsia).',
+    'Temml — Experimental native MathML with MathJax fallback.': 'Temml — Jatorrizko MathML esperimentala, MathJax ordezko gisa.',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - LaTeX Ekuazio Editorea',
     'Create mathematical formulas visually, copy them or download them as images.': 'Sortu formula matematikoak bisualki, kopiatu edo deskargatu irudi gisa.',
     'Educational Applications Laboratory': 'Hezkuntza Aplikazioen Laborategia',

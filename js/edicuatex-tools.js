@@ -1,8 +1,22 @@
+// Sandboxed frames and full storage can deny individual operations.
+const editorStorage = {
+    getItem(key) {
+        try { return localStorage.getItem(key); } catch { return null; }
+    },
+    setItem(key, value) {
+        try { localStorage.setItem(key, value); } catch { /* session only */ }
+    }
+};
+
 /* LANGUAGE TOOLS */
 // Define the object that will hold the translations
 $i18n = {};
 // Check if it's in eXe and translate (if possible)
-let isInExe = parent && typeof(parent.eXeLearning) == 'object' && typeof(parent.tinymce) == 'object' && typeof(parent.jQuery) == 'function';
+let isInExe = false;
+try {
+    isInExe = typeof parent.eXeLearning === 'object' && typeof parent.tinymce === 'object'
+        && typeof parent.jQuery === 'function';
+} catch { /* Cross-origin postMessage host. */ }
 if (isInExe) {
     document.documentElement.className = 'exelearning';
     // Set HTML lang (eXe's lang)
@@ -15,7 +29,7 @@ if (isInExe) {
         return str;
     }
     // Setup for standalone execution (browser language detection or localStorage)
-    const savedLang = localStorage.getItem('userLanguage');
+    const savedLang = editorStorage.getItem('userLanguage');
     const browserLang = navigator.language.split('-')[0];
     const supportedLangs = ['en', 'es', 'ca', 'gl', 'eu', 'de'];
     function getLangParam() {
@@ -97,8 +111,8 @@ window.MathJax = {
         // formula carried hidden MathML for screen readers. MathJax 4 does not:
         // without this the SVG is a bare role="img" with no label and a screen
         // reader announces nothing. Load it back.
-        load: ['[tex]/cases', '[tex]/color', '[tex]/mathtools', '[tex]/mhchem',
-               'a11y/assistive-mml'],
+        load: ['[tex]/begingroup', '[tex]/cases', '[tex]/color', '[tex]/mathtools', '[tex]/mhchem',
+               'a11y/assistive-mml', 'ui/safe'],
         // Filled in by loadMathJax(), which only knows where the glyph ranges
         // are once it knows which copy of MathJax answered.
         paths: {}
@@ -111,14 +125,25 @@ window.MathJax = {
             ['\\[', '\\]']
         ],
         processEscapes: true,
+        autoload: {
+            dsfont: ['mathds'],
+            centernot: ['centernot'],
+            units: ['nicefrac'],
+            gensymb: ['celsius'],
+            empheq: [[], ['empheq']]
+        },
         packages: {
-            '[+]': ['cases', 'mathtools', 'color', 'mhchem']
+            '[+]': ['begingroup', 'cases', 'mathtools', 'color', 'mhchem']
         }
+    },
+    options: {
+        safeOptions: { safeProtocols: { file: false } }
     },
     svg: {
         fontCache: 'local'
     },
     startup: {
+        typeset: false,
         ready: () => {
             if (mathjaxIsVendored) forgetSpeechMenuSettings();
             MathJax.startup.defaultReady();
@@ -126,10 +151,6 @@ window.MathJax = {
             // un-started, and no formula on the page would ever render.
             if (mathjaxIsVendored) {
                 try { hideSpeechMenuEntries(); } catch (e) {}
-            }
-            // This function is defined below in the main script
-            if (window.initializeLatexEditor) {
-                window.initializeLatexEditor();
             }
         }
     }
@@ -207,20 +228,13 @@ function loadMathJax(url, fallbackUrl) {
             settings: { enrich: false, speech: false, braille: false, explorer: false }
         };
     }
-    var s = document.createElement("script");
-    s['async'] = "";
-    s.id = "MathJax-script";
-    s.src = url;
-    if (fallbackUrl) {
-        s.onerror = function() {
-            s.remove();
-            loadMathJax(fallbackUrl, null);
-        };
-    }
-    document.getElementsByTagName("head")[0].appendChild(s);
+    return loadAsset(url).catch(error => {
+        if (!fallbackUrl) throw error;
+        return loadMathJax(fallbackUrl);
+    });
 }
 
-document.addEventListener("DOMContentLoaded", function() {
+async function startMathJax() {
     var url = MATHJAX_LOCAL_URL;
     var fallbackUrl = MATHJAX_CDN_URL;
     if (isInExe) {
@@ -256,5 +270,9 @@ document.addEventListener("DOMContentLoaded", function() {
             url = window.location.origin + appBasePath + '/' + url.substring(2);
         }
     }
-    loadMathJax(url, fallbackUrl);
-});
+    await loadMathJax(url || MATHJAX_LOCAL_URL, fallbackUrl);
+    if (!MathJax.startup.promise) throw new Error('MathJax unavailable');
+    await MathJax.startup.promise;
+    // Install SVG and assistive MathML styles without scanning user content.
+    await MathJax.typesetPromise([]);
+}

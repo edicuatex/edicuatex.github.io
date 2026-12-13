@@ -1,5 +1,8 @@
 // Galician translation (gl)
 $i18n['gl'] = {
+    'Math renderer (experimental)': 'Motor de fórmulas (experimental)',
+    'MathJax — Maximum LaTeX compatibility (default).': 'MathJax — Máxima compatibilidade con LaTeX (predeterminado).',
+    'Temml — Experimental native MathML with MathJax fallback.': 'Temml — MathML nativo experimental con MathJax como alternativa.',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor de Ecuacións LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crear fórmulas matemáticas visualmente, copialas ou descargalas como imaxes.',
     'Educational Applications Laboratory': 'Laboratorio de Aplicacións Educativas',

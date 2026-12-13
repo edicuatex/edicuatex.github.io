@@ -41,7 +41,7 @@ function setupLanguageSelector() {
 
 function changeLanguage(newLang) {
     document.documentElement.lang = newLang;
-    localStorage.setItem('userLanguage', newLang);
+    editorStorage.setItem('userLanguage', newLang);
     document.querySelectorAll('.language-option').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.lang === newLang);
     });
@@ -230,19 +230,24 @@ async function initializeLatexEditor() {
     // postMessage integration flags (only when explicitly requested)
     const urlParams = new URLSearchParams(window.location.search);
     const pmEnabled = !isInExe && (urlParams.get('pm') === '1' || urlParams.get('postmessage') === '1');
-    const pmOrigin = urlParams.get('origin') ? decodeURIComponent(urlParams.get('origin')) : '';
+    const origin = urlParams.get('origin');
+    let pmOrigin;
+    try {
+        const url = new URL(origin);
+        if (['http:', 'https:'].includes(url.protocol) && origin === url.origin) pmOrigin = origin;
+    } catch { /* Missing or invalid target. */ }
     
     // --- CORE FUNCTIONS (RESTORED AND INTERNATIONALIZED) ---
 
     function savedList(key) {
         try {
-            const items = JSON.parse(localStorage.getItem(key));
+            const items = JSON.parse(editorStorage.getItem(key));
             return Array.isArray(items) ? items : [];
         } catch { return []; }
     }
     const loadRecents = () => { recentSymbols = savedList('latexRecents').filter(item => typeof item === 'string'); };
-    const saveRecents = () => { localStorage.setItem('latexRecents', JSON.stringify(recentSymbols)); };
-    const clearRecents = () => { recentSymbols = []; localStorage.removeItem('latexRecents'); rebuildToolbarAndUI(); };
+    const saveRecents = () => { editorStorage.setItem('latexRecents', JSON.stringify(recentSymbols)); };
+    const clearRecents = () => { recentSymbols = []; saveRecents(); rebuildToolbarAndUI(); };
     
     const createRecentsTab = () => {
         if (document.querySelector('[data-tab="recientes"]')) return;
@@ -278,14 +283,14 @@ async function initializeLatexEditor() {
         const added = Array.from(loadedMenus.values())
             .filter(m => m.source !== 'default' && m.source !== 'localfile')
             .map(m => ({ id: m.id, url: m.url, source: m.source, name: m.name }));
-        localStorage.setItem('latexAddedMenus', JSON.stringify(added));
+        editorStorage.setItem('latexAddedMenus', JSON.stringify(added));
     };
 
     const loadAddedMenusFromStorage = () => savedList('latexAddedMenus').filter(item =>
         typeof item?.id === 'string' && typeof item.url === 'string' && item.url.trim());
     const loadDisabledMenusFromStorage = () => savedList('latexDisabledMenus').filter(item => typeof item === 'string');
     const saveDisabledMenusToStorage = (disabledIds) => {
-        localStorage.setItem('latexDisabledMenus', JSON.stringify(Array.from(disabledIds)));
+        editorStorage.setItem('latexDisabledMenus', JSON.stringify(Array.from(disabledIds)));
     };
 
     const resolveMenuUrl = (rawUrl) => {
@@ -459,14 +464,14 @@ async function initializeLatexEditor() {
 
     function showAlert(title, htmlMessage) {
         alertModalTitle.textContent = _(title); // Translate title
-        alertModalMessage.innerHTML = htmlMessage; // Message may contain HTML
+        alertModalMessage.innerHTML = DOMPurify.sanitize(htmlMessage); // Message may contain HTML
         alertModal.classList.add('active');
     }
 
     function hideAlert() { alertModal.classList.remove('active'); }
 
     function showImageModal(message, buttons) {
-        document.getElementById('modal-message').innerHTML = message;
+        document.getElementById('modal-message').innerHTML = DOMPurify.sanitize(message);
         const modalButtons = document.getElementById('modal-buttons');
         modalButtons.innerHTML = '';
         buttons.forEach(btnInfo => {
@@ -513,10 +518,15 @@ async function initializeLatexEditor() {
     }
     
     function updatePreview() {
-        const sanitizedInput = DOMPurify.sanitize(latexInput.value.trim());
-        preview.innerHTML = sanitizedInput === "" ? "" : `$$${sanitizedInput}$$`;
-        MathJax.typesetPromise([preview]).catch(() => { preview.innerHTML = `<span style="color:red;">${_('Syntax error')}</span>`; });
+        mathRenderer.render(latexInput.value.trim(), preview, true);
     }
+
+    mathRenderer.setupSelector(() => {
+        updatePreview();
+        toolbar.querySelectorAll('.toolbar-btn').forEach(button => {
+            mathRenderer.render(button.dataset.latex, button);
+        });
+    });
 
     function insertAtCursor(textToInsert) {
         const startPos = latexInput.selectionStart;
@@ -537,25 +547,39 @@ async function initializeLatexEditor() {
         }
     }
     
-    function generateImage(callback) {
-        const svgElement = preview.querySelector('svg');
-        if (!svgElement) { showImageModal(`<p>${_('No formula to capture.')}</p>`, [{text: _('Understood'), class: 'btn-primary'}]); return; }
-        const svgString = new XMLSerializer().serializeToString(svgElement);
+    async function generateImage(callback) {
+        const latex = latexInput.value.trim();
         const img = new Image();
-        img.onload = function() {
+        try {
+            if (!latex) throw new Error();
+            const node = await mathRenderer.renderToSVG(latex);
+            const svg = node.querySelector('svg');
+            // Resolve MathJax's ex units at preview size without touching the live formula.
+            node.style.cssText = 'position:absolute;visibility:hidden';
+            preview.appendChild(node);
+            const { width, height } = svg.getBoundingClientRect();
+            node.remove();
+            if (!width || !height) throw new Error();
+            const svgString = new XMLSerializer().serializeToString(svg);
+            img.src = URL.createObjectURL(new Blob([svgString], {type: 'image/svg+xml;charset=utf-8'}));
+            await img.decode();
+            if (latex !== latexInput.value.trim()) return;
             const canvas = document.createElement('canvas');
             const padding = 20;
-            canvas.width = svgElement.width.baseVal.value + padding * 2;
-            canvas.height = svgElement.height.baseVal.value + padding * 2;
+            canvas.width = Math.ceil(width) + padding * 2;
+            canvas.height = Math.ceil(height) + padding * 2;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = 'white'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, padding, padding, svgElement.width.baseVal.value, svgElement.height.baseVal.value);
-            URL.revokeObjectURL(img.src);
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, padding, padding, width, height);
             callback(canvas);
-        };
-        img.src = URL.createObjectURL(new Blob([svgString], {type: "image/svg+xml;charset=utf-8"}));
+        } catch {
+            showImageModal(_('No formula to capture.'), [{text: _('Understood'), class: 'btn-primary'}]);
+        } finally {
+            if (img.src) URL.revokeObjectURL(img.src);
+        }
     }
-    
+
     function handleViewImage() {
         generateImage(canvas => {
             const message = `<div><img src="${canvas.toDataURL('image/png')}" style="max-width: 100%; max-height: 80vh;"><p>${_('Right-click on the image to save or copy it.')}</p></div>`;
@@ -635,22 +659,11 @@ async function initializeLatexEditor() {
                 const button = document.createElement('button');
                 button.className = 'toolbar-btn';
                 
-                // ===== MODIFICATION START =====
-                // 1. Translate the LaTeX content using the _() function, using display as primary and latex as fallback.
-                const translatedLatex = _(elemento.display || elemento.latex);
-                
-                // 2. Use the translated version for the data-latex attribute (what gets inserted).
-                button.dataset.latex = translatedLatex;
-                // Canonical key so Recents can resolve the original menu element.
+                button.dataset.latex = _(elemento.display || elemento.latex);
                 button.dataset.recentKey = elemento.latex;
-                
-                // 3. Use the translated version for the button's visible content.
-                button.innerHTML = `\\(${translatedLatex}\\)`;
-                // ===== MODIFICATION END =====
-                
-                // The title is still translated independently.
-                button.title = _(elemento.title);
-                
+                button.title = _(elemento.title || '');
+                button.setAttribute('aria-label', button.title || button.dataset.latex);
+                mathRenderer.render(button.dataset.latex, button);
                 contentDiv.appendChild(button);
             }
         });
@@ -662,14 +675,16 @@ async function initializeLatexEditor() {
              clearBtnContainer.firstElementChild.onclick = clearRecents;
              contentDiv.appendChild(clearBtnContainer);
         }
-        MathJax.typesetPromise(contentDiv.querySelectorAll('.toolbar-btn'));
     }
 
     function handleTabSwitch(event) {
         const button = event.target.closest('.tab-btn');
         if (!button) return;
         tabsContainer.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-        toolbar.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        toolbar.querySelectorAll('.tab-content.active').forEach(content => {
+            content.classList.remove('active');
+            content.replaceChildren();
+        });
         button.classList.add('active');
         const tabId = button.dataset.tab;
         document.getElementById(`tab-${tabId}`).classList.add('active');
@@ -677,11 +692,7 @@ async function initializeLatexEditor() {
     }
 
     function setupSendToHostButtonIfNeeded() {
-        if (!pmEnabled) return; // Only when explicitly enabled via URL
-        // Safety: require a non-empty origin
-        if (!pmOrigin || typeof pmOrigin !== 'string') {
-            console.warn('postMessage mode requested but missing origin parameter');
-        }
+        if (!pmEnabled || !pmOrigin) return;
         // Create the button and place it next to existing actions (same panel as copy/insert)
         const actionsContainers = document.querySelectorAll('.panel-actions');
         if (!actionsContainers || actionsContainers.length === 0) return;
@@ -697,12 +708,6 @@ async function initializeLatexEditor() {
         sendButton.addEventListener('click', () => {
             const rawLatex = latexInput.value.trim();
             if (!rawLatex) return;
-            if (!pmOrigin) {
-                copyCodeFeedback.textContent = _('Missing or invalid origin.');
-                copyCodeFeedback.style.opacity = '1';
-                setTimeout(() => { copyCodeFeedback.style.opacity = '0'; }, 2000);
-                return;
-            }
             const payload = {
                 type: 'edicuatex:result',
                 latex: rawLatex,
@@ -807,6 +812,7 @@ async function initializeLatexEditor() {
         try {
              const tinymceRef = parent && parent.tinymce ? parent.tinymce : null;
             if (isInExe && tinymceRef && tinymceRef.activeEditor) {
+                // mceReplaceContent parses HTML, including comparison signs and entities.
                 const text = document.createElement('span');
                 text.textContent = latexToInsert;
                 tinymceRef.activeEditor.execCommand('mceReplaceContent', false, text.innerHTML);
@@ -908,5 +914,4 @@ async function initializeLatexEditor() {
     setupSendToHostButtonIfNeeded();
 }
 
-// Expose initializeLatexEditor to the global window object so MathJax can call it.
-window.initializeLatexEditor = initializeLatexEditor;
+document.addEventListener('DOMContentLoaded', initializeLatexEditor);
