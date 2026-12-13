@@ -202,9 +202,8 @@ async function initializeLatexEditor() {
     }
 
     // --- Prefill from eXeLearning Selection (URL Parameter) ---
-    const urlSel = new URLSearchParams(window.location.search).get('sel');
-    if (urlSel) {
-        const originalSel = decodeURIComponent(urlSel);
+    const originalSel = new URLSearchParams(window.location.search).get('sel');
+    if (originalSel) {
         autoPickDelimiter(originalSel, { fromSelection: true });
         latexInput.value = stripLatexDelimiters(originalSel);
     }
@@ -235,7 +234,13 @@ async function initializeLatexEditor() {
     
     // --- CORE FUNCTIONS (RESTORED AND INTERNATIONALIZED) ---
 
-    const loadRecents = () => { recentSymbols = JSON.parse(localStorage.getItem('latexRecents')) || []; };
+    function savedList(key) {
+        try {
+            const items = JSON.parse(localStorage.getItem(key));
+            return Array.isArray(items) ? items : [];
+        } catch { return []; }
+    }
+    const loadRecents = () => { recentSymbols = savedList('latexRecents').filter(item => typeof item === 'string'); };
     const saveRecents = () => { localStorage.setItem('latexRecents', JSON.stringify(recentSymbols)); };
     const clearRecents = () => { recentSymbols = []; localStorage.removeItem('latexRecents'); rebuildToolbarAndUI(); };
     
@@ -276,8 +281,9 @@ async function initializeLatexEditor() {
         localStorage.setItem('latexAddedMenus', JSON.stringify(added));
     };
 
-    const loadAddedMenusFromStorage = () => JSON.parse(localStorage.getItem('latexAddedMenus')) || [];
-    const loadDisabledMenusFromStorage = () => JSON.parse(localStorage.getItem('latexDisabledMenus')) || [];
+    const loadAddedMenusFromStorage = () => savedList('latexAddedMenus').filter(item =>
+        typeof item?.id === 'string' && typeof item.url === 'string' && item.url.trim());
+    const loadDisabledMenusFromStorage = () => savedList('latexDisabledMenus').filter(item => typeof item === 'string');
     const saveDisabledMenusToStorage = (disabledIds) => {
         localStorage.setItem('latexDisabledMenus', JSON.stringify(Array.from(disabledIds)));
     };
@@ -342,8 +348,9 @@ async function initializeLatexEditor() {
         const menuOrder = ['default', 'github', 'url', 'localfile'];
         const sortedMenus = Array.from(loadedMenus.values()).sort((a,b) => menuOrder.indexOf(a.source) - menuOrder.indexOf(b.source));
         for (const menu of sortedMenus) {
-            if (!menu.data || !menu.data.categorias) continue;
+            if (!Array.isArray(menu.data?.categorias)) continue;
             for (const categoria of menu.data.categorias) {
+                if (!Array.isArray(categoria?.elementos)) continue;
                 if (!allCategories.has(categoria.id)) {
                      allCategories.set(categoria.id, { ...categoria, elementos: [...categoria.elementos] });
                 } else {
@@ -607,8 +614,9 @@ async function initializeLatexEditor() {
             }
             recentSymbols.forEach(latexCode => {
                 for (const menu of loadedMenus.values()) {
-                    if (!menu.data || !menu.data.categorias) continue;
+                    if (!Array.isArray(menu.data?.categorias)) continue;
                     for (const categoria of menu.data.categorias) {
+                        if (!Array.isArray(categoria?.elementos)) continue;
                         const found = categoria.elementos.find(el => el && el.latex === latexCode);
                         if (found) { elementsToRender.push(found); return; }
                     }
@@ -799,7 +807,9 @@ async function initializeLatexEditor() {
         try {
              const tinymceRef = parent && parent.tinymce ? parent.tinymce : null;
             if (isInExe && tinymceRef && tinymceRef.activeEditor) {
-                tinymceRef.activeEditor.execCommand('mceReplaceContent', false, latexToInsert);
+                const text = document.createElement('span');
+                text.textContent = latexToInsert;
+                tinymceRef.activeEditor.execCommand('mceReplaceContent', false, text.innerHTML);
                 tinymceRef.activeEditor.windowManager?.close();
                 return;
             }

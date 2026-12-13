@@ -5,3 +5,4 @@ error.log
 
 # npm
 node_modules/
+test-results/
