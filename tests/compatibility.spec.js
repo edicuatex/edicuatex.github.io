@@ -59,6 +59,7 @@ test('independent parsers', async ({ page, browserName }) => {
         const output = await page.evaluate(async latex => {
             const target = document.querySelector('#preview');
             await mathRenderer.render(latex, target, true);
+            if (target.querySelector('merror, [data-mjx-error], mtext[mathcolor="red"]')) return 'Syntax error';
             return target.firstElementChild?.localName || target.textContent;
         }, latex);
         expect(output, latex).toBe(unsupported.includes(latex) ? 'Syntax error'

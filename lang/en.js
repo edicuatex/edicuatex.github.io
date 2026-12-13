@@ -1,6 +1,8 @@
 // Default language (es). It'll use eXe's translations if available
 $i18n['eXe'] = {
-    'Math renderer': 'Math renderer',
+    'Math renderer (experimental)': 'Math renderer (experimental)',
+    'MathJax — Maximum LaTeX compatibility (default).': 'MathJax — Maximum LaTeX compatibility (default).',
+    'Temml — Experimental native MathML with MathJax fallback.': 'Temml — Experimental native MathML with MathJax fallback.',
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': _('EdiCuaTeX - LaTeX Equation Editor'),
     'Create mathematical formulas visually, copy them or download them as images.': _('Create mathematical formulas visually, copy them or download them as images.'),

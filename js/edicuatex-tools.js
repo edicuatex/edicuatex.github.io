@@ -133,7 +133,6 @@ window.MathJax = {
             empheq: [[], ['empheq']]
         },
         packages: {
-            '[-]': ['noundefined'],
             '[+]': ['begingroup', 'cases', 'mathtools', 'color', 'mhchem']
         }
     },

@@ -24,8 +24,14 @@ function loadAsset(url, stylesheet = false) {
     return loading;
 }
 
+// A slim build marks both entry points so stale preferences cannot trigger downloads.
+const mathjaxOnly = document.currentScript.hasAttribute?.('data-mathjax-only');
+
 function selectedEngine() {
     try {
+        if (mathjaxOnly) return 'mathjax';
+        const available = isInExe ? parent.tinymce.activeEditor.settings.edicuatex_available_engines : undefined;
+        if (available !== undefined && (!Array.isArray(available) || !available.includes('temml'))) return 'mathjax';
         const value = isInExe ? parent.tinymce.activeEditor.settings.edicuatex_engine
                               : editorStorage.getItem('mathEngine');
         return value === 'temml' ? value : 'mathjax';
@@ -71,7 +77,11 @@ const mathRenderer = (() => {
         queue = conversion.catch(() => {});
         const node = await conversion;
         if (node === null) return null;
-        if (!node.querySelector('svg') || node.querySelector('[data-mml-node="merror"], merror, [data-mjx-error]')) {
+        // Keep MathJax's diagnostics in previews. Export and parser checks need valid output.
+        if (!node.querySelector('svg') || (!current && (
+            node.querySelector('[data-mml-node="merror"], merror, [data-mjx-error]') ||
+            [...node.querySelectorAll('mtext[mathcolor="red"]')].some(item => item.textContent.startsWith('\\'))
+        ))) {
             throw new Error('Syntax error');
         }
         // Firefox needs an explicit multiplier in assistive MathML (MathJax #3638).
@@ -128,9 +138,9 @@ const mathRenderer = (() => {
     }
 
     function setupSelector(refresh) {
-        if (isInExe) return;
+        if (isInExe || mathjaxOnly) return;
         const selector = document.getElementById('math-engine');
-        selector.hidden = false;
+        document.getElementById('renderer-settings').hidden = false;
         selector.value = engine;
         selector.addEventListener('change', () => {
             generation++;

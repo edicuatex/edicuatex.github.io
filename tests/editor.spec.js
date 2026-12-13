@@ -1,8 +1,8 @@
-const { test, expect, useTemml } = require('./browser');
+const { test, expect, useTemml, chooseEngine } = require('./browser');
 
 test('standalone selection, editing state, menus and keyboard', async ({ page }) => {
     await page.goto('/');
-    const selector = page.getByRole('combobox', { name: 'Math renderer' });
+    const selector = page.locator('#math-engine');
     const input = page.locator('#latex-input');
     await expect(selector).toHaveValue('mathjax');
     await expect(page.locator('.toolbar-btn svg').first()).toBeVisible();
@@ -12,7 +12,7 @@ test('standalone selection, editing state, menus and keyboard', async ({ page })
     await expect(page.locator('#preview > mjx-container > svg')).toBeVisible();
     const source = await input.inputValue();
     for (const engine of ['temml', 'mathjax', 'temml']) {
-        await selector.selectOption(engine);
+        await chooseEngine(page, engine);
         await expect(page.locator(engine === 'temml' ? '#preview > math mtable' : '#preview > mjx-container > svg')).toBeVisible();
         await expect(input).toHaveValue(source);
         await expect(page.locator('#mb-rows')).toHaveValue('3');
@@ -27,8 +27,8 @@ test('standalone selection, editing state, menus and keyboard', async ({ page })
     await expect(page.locator('#tab-recientes math').first()).toBeVisible();
     await page.click('#language-toggle');
     await page.click('[data-lang="es"]');
-    await expect(page.locator('#math-engine')).toHaveAccessibleName('Motor de fórmulas');
     await page.click('#settings-btn');
+    await expect(selector).toHaveAccessibleName('Motor de fórmulas (experimental)');
     await page.check('[id="menu-checkbox-chemistry.json"]');
     await page.click('#close-settings-btn');
     await page.click('[data-tab="notacion-quimica"]');
@@ -59,7 +59,7 @@ test('native MathML, transient edits, isolated fallback and recovery', async ({ 
     }
     expect(requests.filter(url => url.endsWith('/tex-svg.js'))).toHaveLength(1);
     await input.fill('\\notACommand');
-    await expect(page.locator('#preview')).toHaveText('Syntax error');
+    await expect(page.locator('#preview mtext[mathcolor="red"]')).toHaveText(await input.inputValue());
     await expect(page.locator('#math-engine')).toHaveValue('temml');
 });
 
@@ -172,12 +172,12 @@ test('late fallback and macro definitions cannot affect newer input', async ({ p
     pending.resolve();
     await page.evaluate(() => mathRenderer.renderToSVG('z').then(() => null));
     await expect(page.locator('#preview > math')).toHaveText('y');
-    await page.selectOption('#math-engine', 'mathjax');
+    await chooseEngine(page, 'mathjax');
     await input.fill('\\newcommand{\\myvar}{y}\\myvar');
     await expect(page.locator('#preview mjx-assistive-mml')).toContainText('y');
     await expect(page.locator('#preview mjx-assistive-mml')).toHaveCSS('position', 'absolute');
     await input.fill('\\myvar');
-    await expect(page.locator('#preview')).toHaveText('Syntax error');
+    await expect(page.locator('#preview mtext[mathcolor="red"]')).toHaveText(await input.inputValue());
 });
 
 test('blocked preferences default to MathJax', async ({ page }) => {

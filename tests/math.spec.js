@@ -1,10 +1,10 @@
-const { test, expect, useTemml } = require('./browser');
+const { test, expect, useTemml, chooseEngine } = require('./browser');
 const { fallback } = require('./formulas');
 
 test('preserve mathematical structure in both engines', async ({ page }) => {
     await useTemml(page);
     for (const engine of ['temml', 'mathjax']) {
-        await page.selectOption('#math-engine', engine);
+        await chooseEngine(page, engine);
         const math = page.locator(engine === 'temml' ? '#preview > math' : '#preview mjx-assistive-mml math');
         const fill = latex => page.fill('#latex-input', latex);
         await fill('\\frac{a}{b}+\\sqrt[3]{x}+y_i^2');
@@ -96,7 +96,7 @@ test('long display math remains reachable on a narrow viewport', async ({ page }
     await useTemml(page);
     await page.fill('#latex-input', 'a+'.repeat(50) + 'z');
     for (const engine of ['temml', 'mathjax']) {
-        await page.selectOption('#math-engine', engine);
+        await chooseEngine(page, engine);
         await expect(page.locator(engine === 'temml' ? '#preview > math' : '#preview mjx-assistive-mml')).toContainText('z');
         const sizes = await page.locator('#preview').evaluate(element => ({
             width: element.clientWidth, full: element.scrollWidth,
@@ -105,5 +105,40 @@ test('long display math remains reachable on a narrow viewport', async ({ page }
         expect(sizes.width).toBeLessThanOrEqual(360);
         expect(sizes.full).toBeGreaterThan(sizes.width);
         expect(sizes.start).toBeGreaterThanOrEqual(-1);
+    }
+});
+
+test('MathJax keeps partial input and diagnostics while editing', async ({ page }) => {
+    await page.goto('/');
+    await page.waitForSelector('.toolbar-btn svg');
+    const input = page.locator('#latex-input');
+    await input.fill('\\frac{a}{b}+\\alph');
+    await expect(page.locator('#preview mfrac')).toHaveText('ab');
+    await expect(page.locator('#preview mtext[mathcolor="red"]')).toHaveText('\\alph');
+    for (const latex of ['\\frac{a}', '}', '\\text{\\le}']) {
+        await input.fill(latex);
+        await expect(page.locator('#preview merror')).toContainText(/.+/);
+        await expect(input).toHaveValue(latex);
+    }
+    await expect(page.locator('#preview merror')).toContainText('only supported in math mode');
+    await input.fill('\\alpha');
+    await expect(page.locator('#preview mi')).toHaveText('α');
+});
+
+test('continued fraction keeps mobile padding', async ({ page }) => {
+    await useTemml(page);
+    for (const engine of ['temml', 'mathjax']) {
+        if (engine === 'mathjax') await chooseEngine(page, engine);
+        const formula = page.locator('.toolbar-btn[data-recent-key*="cfrac"] ' + (engine === 'temml' ? 'math' : 'svg'));
+        await expect(formula).toBeVisible();
+        for (const width of [320, 340, 360, 375, 390, 412, 430]) {
+            await page.setViewportSize({ width, height: 740 });
+            const gaps = await formula.evaluate(el => {
+                const b = el.closest('button').getBoundingClientRect();
+                const f = el.getBoundingClientRect();
+                return [f.left-b.left-12,b.right-f.right-12,f.top-b.top-17,b.bottom-f.bottom-17];
+            });
+            expect(Math.min(...gaps), String(gaps)).toBeGreaterThanOrEqual(-1);
+        }
     }
 });

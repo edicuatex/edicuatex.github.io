@@ -782,3 +782,9 @@ a {
         justify-content: flex-start;
     }
 }
+
+@media (max-width: 600px) {
+    .toolbar-btn[data-recent-key*="cfrac"] > math {
+        font-size: 0.9em;
+    }
+}

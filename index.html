@@ -29,10 +29,6 @@
                     <p data-i18n-key="Create mathematical formulas visually, copy them or download them as images.">Create mathematical formulas visually, copy them or download them as images.</p>
                 </div>
                 <div class="header-actions">
-                    <select id="math-engine" hidden aria-label="Math renderer" data-i18n-aria-label="Math renderer">
-                        <option value="mathjax">MathJax</option>
-                        <option value="temml">Temml</option>
-                    </select>
                     <div class="language-selector" id="language-selector">
                         <button id="language-toggle" type="button" aria-label="Language" title="Language">🌐</button>
                         <div class="language-dropdown" id="language-dropdown">
@@ -119,6 +115,17 @@
                 <a href="menus/editor.html" target="_blank" rel="noopener noreferrer" data-i18n-key="Menu Editor" id="menu-editor-link">Menu Editor</a>.
             </p>
             <div class="modal-body">
+                <div class="form-group" id="renderer-settings" hidden>
+                    <label for="math-engine" data-i18n-key="Math renderer (experimental)">Math renderer (experimental)</label>
+                    <select id="math-engine" aria-describedby="renderer-help">
+                        <option value="mathjax">MathJax</option>
+                        <option value="temml">Temml</option>
+                    </select>
+                    <div id="renderer-help">
+                        <div data-i18n-key="MathJax — Maximum LaTeX compatibility (default).">MathJax — Maximum LaTeX compatibility (default).</div>
+                        <div data-i18n-key="Temml — Experimental native MathML with MathJax fallback.">Temml — Experimental native MathML with MathJax fallback.</div>
+                    </div>
+                </div>
                 <h3 data-i18n-key="Available menus">Available menus</h3>
                 <ul class="menu-list" id="available-menus-list">
                     <li data-i18n-key="Loading...">Loading...</li>

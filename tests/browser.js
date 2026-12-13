@@ -34,4 +34,11 @@ async function useTemml(page) {
     await expect(page.locator('.toolbar-btn math').first()).toBeVisible();
 }
 
-module.exports = { test, expect, useTemml };
+async function chooseEngine(page, engine) {
+    await page.locator('#settings-btn').press('Enter');
+    await page.getByRole('combobox', { name: 'Math renderer (experimental)' }).selectOption(engine);
+    await page.locator('#close-settings-btn').click();
+    await expect(page.locator('#settings-modal')).toBeHidden();
+}
+
+module.exports = { test, expect, useTemml, chooseEngine };
