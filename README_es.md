@@ -210,9 +210,17 @@ npx playwright install --with-deps chromium firefox webkit
 npm test
 npm run test:compatibility
 npm run test:e2e
+npm run test:package
 npm run sizes
 npm run benchmark
 ```
+
+Vuelve a elegir el motor para reintentar una descarga fallida. Si el motor
+se inició parcialmente, recarga la página. El [informe](RENDERERS.md) distingue
+el anfitrión simulado de las pruebas con los recursos y el complemento reales
+de eXeLearning. Define `EXE_ROOT` con la ruta de un repositorio de confianza
+para la prueba opcional con Bun. Linux comprueba el diseño y el paquete.
+macOS compara también las capturas de referencia.
 
 ---
 

@@ -206,9 +206,16 @@ npx playwright install --with-deps chromium firefox webkit
 npm test
 npm run test:compatibility
 npm run test:e2e
+npm run test:package
 npm run sizes
 npm run benchmark
 ```
+
+Reselect the engine to retry a failed download. Reload the page after
+partial initialization. The [report](RENDERERS.md) distinguishes simulated
+hosts from tests with the actual eXeLearning assets and plugin. Set
+`EXE_ROOT` to a trusted checkout for the optional Bun integration check.
+Linux checks layout and packaging. macOS also checks reference images.
 
 ---
 
