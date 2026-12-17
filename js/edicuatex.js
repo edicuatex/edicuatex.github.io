@@ -84,7 +84,7 @@ function updateAllDynamicTexts() {
 function addFooter() {
     const footer = document.getElementById('page-footer');
     if (footer && !isInExe) {
-        footer.innerHTML = `<p style="margin-bottom: 10px;">© <a href="https://bilateria.org" target="_blank" rel="noopener noreferrer">Juan José de Haro</a></p>
+        footer.innerHTML = `<p style="margin-bottom: 10px;">© <a href="https://jjdeharo.github.io/" target="_blank" rel="noopener noreferrer">Juan José de Haro</a></p>
 <p style="margin-bottom: 0;">${_('Code license:')} <a href="LICENSE.txt" target="_blank" rel="noopener noreferrer">AGPL v3</a> · ${_('Content:')} <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>`;
     }
 };
