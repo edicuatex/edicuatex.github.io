@@ -6,7 +6,6 @@ $i18n['eXe'] = {
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': _('EdiCuaTeX - LaTeX Equation Editor'),
     'Create mathematical formulas visually, copy them or download them as images.': _('Create mathematical formulas visually, copy them or download them as images.'),
-    'Educational Applications Laboratory': _('Educational Applications Laboratory'),
     'Application created by Juan José de Haro': _('Application created by Juan José de Haro'),
     'Code license:': _('Code license:'),
     'Content:': _('Content:'),

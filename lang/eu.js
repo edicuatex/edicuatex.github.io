@@ -5,7 +5,6 @@ $i18n['eu'] = {
     'Temml — Experimental native MathML with MathJax fallback.': 'Temml — Jatorrizko MathML esperimentala, MathJax ordezko gisa.',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - LaTeX Ekuazio Editorea',
     'Create mathematical formulas visually, copy them or download them as images.': 'Sortu formula matematikoak bisualki, kopiatu edo deskargatu irudi gisa.',
-    'Educational Applications Laboratory': 'Hezkuntza Aplikazioen Laborategia',
     'Application created by Juan José de Haro': 'Juan José de Harok sortutako aplikazioa',
     'Code license:': 'Kode lizentzia:',
     'Content:': 'Edukia:',

@@ -5,7 +5,6 @@ $i18n['gl'] = {
     'Temml — Experimental native MathML with MathJax fallback.': 'Temml — MathML nativo experimental con MathJax como alternativa.',
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor de Ecuacións LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crear fórmulas matemáticas visualmente, copialas ou descargalas como imaxes.',
-    'Educational Applications Laboratory': 'Laboratorio de Aplicacións Educativas',
     'Application created by Juan José de Haro': 'Aplicación creada por Juan José de Haro',
     'Code license:': 'Código de licenza:',
     'Content:': 'Contido:',

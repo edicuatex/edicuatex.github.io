@@ -6,7 +6,6 @@ $i18n['ca'] = {
     // === INDEX.HTML - MAIN HEADER & FOOTER ===
     'EdiCuaTeX - LaTeX Equation Editor': 'EdiCuaTeX - Editor d\'Equacions LaTeX',
     'Create mathematical formulas visually, copy them or download them as images.': 'Crea fórmules matemàtiques visualment, copia-les o descarrega-les com a imatges.',
-    'Educational Applications Laboratory': 'Laboratori d\'Aplicacions Educatives',
     'Application created by Juan José de Haro': 'Aplicació creada per Juan José de Haro',
     'Code license:': 'Llicència del codi:',
     'Content:': 'Contingut:',
